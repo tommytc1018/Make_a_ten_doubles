@@ -899,7 +899,9 @@
 
     .game-bond-svg {
       margin-top: 2px;
-      max-width: 100%;
+      width: 100%;
+      height: 62px;
+      display: block;
     }
 
     /* On-screen Number Pad */
@@ -1786,7 +1788,21 @@
         const circleVal = q[4];
         const pairFound = gameState.step === "enter_sum" || gameState.step === "solved";
 
-        let bondSvgHtml = `<svg class="game-bond-svg" id="gameBondSvg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg"></svg>`;
+        const centers = [29, 121, 213];
+        let bondInner = "";
+        if (pairFound && gameState.selectedIndices.length === 2) {
+          const [i1, i2] = gameState.selectedIndices;
+          const x1 = centers[i1];
+          const x2 = centers[i2];
+          const cx = Math.round((x1 + x2) / 2);
+          bondInner = `
+            <line x1="${x1}" y1="2" x2="${cx - 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+            <line x1="${x2}" y1="2" x2="${cx + 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="${cx}" cy="40" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+            <text x="${cx}" y="47" text-anchor="middle" font-family="inherit" font-size="18" font-weight="800" fill="#15803d">${circleVal}</text>
+          `;
+        }
+        const bondSvgHtml = `<svg class="game-bond-svg" id="gameBondSvg" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg">${bondInner}</svg>`;
 
         const bannerCls = gameState.bannerState === "ok"
           ? "ok"
@@ -1841,32 +1857,6 @@
             </div>
           </div>
         `;
-
-        const bondSvg = document.getElementById("gameBondSvg");
-        const numRow = document.getElementById("gameNumbersRow");
-        if (bondSvg && numRow) {
-          const rowRect = numRow.getBoundingClientRect();
-          const w = Math.max(180, Math.round(rowRect.width) || 242);
-          bondSvg.setAttribute("width", String(w));
-          bondSvg.setAttribute("viewBox", `0 0 ${w} 62`);
-          if (pairFound && gameState.selectedIndices.length === 2) {
-            const btns = numRow.querySelectorAll("[data-pick-idx]");
-            const [i1, i2] = gameState.selectedIndices;
-            if (btns[i1] && btns[i2]) {
-              const r1 = btns[i1].getBoundingClientRect();
-              const r2 = btns[i2].getBoundingClientRect();
-              const x1 = Math.round((r1.left - rowRect.left) + r1.width / 2);
-              const x2 = Math.round((r2.left - rowRect.left) + r2.width / 2);
-              const cx = Math.round((x1 + x2) / 2);
-              bondSvg.innerHTML = `
-                <line x1="${x1}" y1="2" x2="${cx - 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
-                <line x1="${x2}" y1="2" x2="${cx + 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="${cx}" cy="40" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
-                <text x="${cx}" y="47" text-anchor="middle" font-family="inherit" font-size="18" font-weight="800" fill="#15803d">${circleVal}</text>
-              `;
-            }
-          }
-        }
 
         gameArena.querySelectorAll("[data-pick-idx]").forEach((btn) => {
           btn.addEventListener("click", () => {
