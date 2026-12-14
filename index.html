@@ -415,14 +415,32 @@
 
     .problem-card {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: flex-start;
       padding-left: 8px;
     }
 
-    .eq-row {
+    .ws-numbers-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      width: 140px;
+      flex-shrink: 0;
+    }
+
+    .ws-eq-left {
       display: flex;
       align-items: center;
+      height: 44px;
+      font-size: 21pt;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .ws-eq-right {
+      display: flex;
+      align-items: center;
+      height: 44px;
       font-size: 21pt;
       font-weight: 700;
       line-height: 1;
@@ -707,10 +725,35 @@
 
     .game-eq-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       gap: 6px;
       font-family: "Quicksand", "Nunito", "Comic Sans MS", "Inter", sans-serif;
+    }
+
+    .game-numbers-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .game-numbers-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .game-eq-tail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 62px;
+    }
+
+    @media (max-width: 480px) {
+      .game-eq-tail {
+        height: 54px;
+      }
     }
 
     .game-num-btn {
@@ -1437,16 +1480,21 @@
 
             return `
               <div class="problem-card">
-                <div class="eq-row">
-                  <span class="num-tok">${a}</span><span class="op-tok">+</span><span class="num-tok">${b}</span><span class="op-tok">+</span><span class="num-tok">${c}</span><span class="op-tok">=</span><span class="ans-box">${ansText}</span>
+                <div class="ws-numbers-col">
+                  <div class="ws-eq-left">
+                    <span class="num-tok">${a}</span><span class="op-tok">+</span><span class="num-tok">${b}</span><span class="op-tok">+</span><span class="num-tok">${c}</span>
+                  </div>
+                  <div class="bond-row">
+                    <svg width="140" height="54" viewBox="0 0 140 54" xmlns="http://www.w3.org/2000/svg">
+                      <line x1="${x1}" y1="2" x2="${cx - 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                      <line x1="${x2}" y1="2" x2="${cx + 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                      <circle cx="${cx}" cy="34" r="17" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+                      ${circleText}
+                    </svg>
+                  </div>
                 </div>
-                <div class="bond-row">
-                  <svg width="142" height="54" viewBox="0 0 142 54" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="${x1}" y1="2" x2="${cx - 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-                    <line x1="${x2}" y1="2" x2="${cx + 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-                    <circle cx="${cx}" cy="34" r="17" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
-                    ${circleText}
-                  </svg>
+                <div class="ws-eq-right">
+                  <span class="op-tok">=</span><span class="ans-box">${ansText}</span>
                 </div>
               </div>
             `;
@@ -1738,24 +1786,7 @@
         const circleVal = q[4];
         const pairFound = gameState.step === "enter_sum" || gameState.step === "solved";
 
-        const centers = [29, 121, 213];
-        let bondSvgHtml = "";
-        if (pairFound && gameState.selectedIndices.length === 2) {
-          const [i1, i2] = gameState.selectedIndices;
-          const x1 = centers[i1];
-          const x2 = centers[i2];
-          const cx = Math.round((x1 + x2) / 2);
-          bondSvgHtml = `
-            <svg class="game-bond-svg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg">
-              <line x1="${x1}" y1="2" x2="${cx - 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
-              <line x1="${x2}" y1="2" x2="${cx + 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="${cx}" cy="40" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
-              <text x="${cx}" y="47" text-anchor="middle" font-family="inherit" font-size="18" font-weight="800" fill="#15803d">${circleVal}</text>
-            </svg>
-          `;
-        } else {
-          bondSvgHtml = `<svg class="game-bond-svg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg"></svg>`;
-        }
+        let bondSvgHtml = `<svg class="game-bond-svg" id="gameBondSvg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg"></svg>`;
 
         const bannerCls = gameState.bannerState === "ok"
           ? "ok"
@@ -1787,14 +1818,20 @@
           <div class="step-banner ${bannerCls}">${gameState.bannerText}</div>
           <div class="game-board">
             <div class="game-eq-row">
-              ${numButtonsHtml}
-              <span class="game-op">=</span>
-              <div class="game-ans-wrap">
-                ${floatHtml}
-                <div class="${ansCls}">${gameState.inputVal || (gameState.step === "enter_sum" ? "?" : "")}</div>
+              <div class="game-numbers-col">
+                <div class="game-numbers-row" id="gameNumbersRow">
+                  ${numButtonsHtml}
+                </div>
+                ${bondSvgHtml}
+              </div>
+              <div class="game-eq-tail">
+                <span class="game-op">=</span>
+                <div class="game-ans-wrap">
+                  ${floatHtml}
+                  <div class="${ansCls}">${gameState.inputVal || (gameState.step === "enter_sum" ? "?" : "")}</div>
+                </div>
               </div>
             </div>
-            ${bondSvgHtml}
           </div>
           <div class="numpad-wrap ${gameState.step === "enter_sum" ? "" : "locked"}">
             <div class="numpad-grid">
@@ -1804,6 +1841,32 @@
             </div>
           </div>
         `;
+
+        const bondSvg = document.getElementById("gameBondSvg");
+        const numRow = document.getElementById("gameNumbersRow");
+        if (bondSvg && numRow) {
+          const rowRect = numRow.getBoundingClientRect();
+          const w = Math.max(180, Math.round(rowRect.width) || 242);
+          bondSvg.setAttribute("width", String(w));
+          bondSvg.setAttribute("viewBox", `0 0 ${w} 62`);
+          if (pairFound && gameState.selectedIndices.length === 2) {
+            const btns = numRow.querySelectorAll("[data-pick-idx]");
+            const [i1, i2] = gameState.selectedIndices;
+            if (btns[i1] && btns[i2]) {
+              const r1 = btns[i1].getBoundingClientRect();
+              const r2 = btns[i2].getBoundingClientRect();
+              const x1 = Math.round((r1.left - rowRect.left) + r1.width / 2);
+              const x2 = Math.round((r2.left - rowRect.left) + r2.width / 2);
+              const cx = Math.round((x1 + x2) / 2);
+              bondSvg.innerHTML = `
+                <line x1="${x1}" y1="2" x2="${cx - 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+                <line x1="${x2}" y1="2" x2="${cx + 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="${cx}" cy="40" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+                <text x="${cx}" y="47" text-anchor="middle" font-family="inherit" font-size="18" font-weight="800" fill="#15803d">${circleVal}</text>
+              `;
+            }
+          }
+        }
 
         gameArena.querySelectorAll("[data-pick-idx]").forEach((btn) => {
           btn.addEventListener("click", () => {
