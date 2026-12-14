@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>數學練習工作紙生成器 &amp; 互動遊戲 (A4 PDF / Print)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --accent-hover: #0d9488;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --surface: #f8fafc;
+      --ok: #16a34a;
+      --err: #dc2626;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", "Inter", sans-serif;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Confetti Overlay Canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    /* Toolbar (Screen Only) */
+    .toolbar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      padding: 12px 16px;
+    }
+
+    .toolbar {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .nav-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nav-tab.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .action-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+      border-color: #94a3b8;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-purple {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #ffffff;
+    }
+
+    .btn-purple:hover {
+      background: var(--purple-hover);
+      border-color: var(--purple-hover);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 13px;
+    }
+
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-weight: 600;
+      color: #475569;
+    }
+
+    select, input[type="number"] {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    input[type="number"] {
+      width: 64px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #334155;
+      user-select: none;
+    }
+
+    .toggle-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .status-pill {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e40af;
+      background: #dbeafe;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Preview Container (Worksheets) */
+    .preview-stage {
+      max-width: 840px;
+      margin: 22px auto 48px;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* A4 Worksheet Card */
+    .worksheet-page {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.1);
+      padding: 14px;
+      font-family: "Quicksand", "Nunito", "Comic Sans MS", "PingFang HK", "Inter", sans-serif;
+    }
+
+    .outer-frame {
+      width: 100%;
+      padding: 7px;
+      border: 2.5px solid #1e293b;
+      border-radius: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        #ffffff 0px,
+        #ffffff 10px,
+        #e2e8f0 10px,
+        #e2e8f0 13px
+      );
+      display: flex;
+    }
+
+    .inner-sheet {
+      width: 100%;
+      background: #ffffff;
+      border: 2.5px solid #1e293b;
+      border-radius: 6px;
+      padding: 14px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ws-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .name-line {
+      font-size: 13pt;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .blank-line {
+      display: inline-block;
+      width: clamp(120px, 28vw, 240px);
+      border-bottom: 2px solid #1e293b;
+      height: 16px;
+    }
+
+    .star-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .title-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: -4px;
+    }
+
+    .title-box {
+      font-size: clamp(18pt, 3.8vw, 26pt);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 4px 24px 6px;
+      border: 3px dotted #1e293b;
+      border-radius: 12px;
+      background: #ffffff;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .instruction {
+      margin: 4px 0 2px;
+      font-size: 12pt;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .problems-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      column-gap: 20px;
+      row-gap: 10px;
+      padding: 4px 0;
+    }
+
+    @media (max-width: 560px) {
+      .problems-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-pill {
+        margin-left: 0;
+      }
+    }
+
+    .problem-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-left: 8px;
+    }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      font-size: 21pt;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .num-tok {
+      display: inline-block;
+      width: 32px;
+      text-align: center;
+    }
+
+    .op-tok {
+      display: inline-block;
+      width: 22px;
+      text-align: center;
+    }
+
+    .ans-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 54px;
+      height: 44px;
+      border: 2.2px solid #1e293b;
+      border-radius: 4px;
+      margin-left: 6px;
+      background: #ffffff;
+      font-size: 18pt;
+      font-weight: 700;
+      color: #dc2626;
+    }
+
+    .bond-row {
+      margin-top: 2px;
+      line-height: 0;
+    }
+
+    .ws-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px 2px;
+      border-top: 1.5px dashed #cbd5e1;
+    }
+
+    .feedback-left {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .fb-main {
+      font-size: 12pt;
+      font-weight: 700;
+    }
+
+    .fb-sub {
+      font-size: 9.5pt;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    .feedback-choices {
+      display: flex;
+      gap: clamp(16px, 4vw, 42px);
+      font-size: 12.5pt;
+      font-weight: 700;
+      padding-right: 10px;
+    }
+
+    /* Interactive Games Stage */
+    .games-stage {
+      max-width: 780px;
+      margin: 22px auto 48px;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .game-switcher {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .game-switcher {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .game-mode-card {
+      appearance: none;
+      text-align: left;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .game-mode-card:hover {
+      border-color: #94a3b8;
+      transform: translateY(-2px);
+    }
+
+    .game-mode-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14);
+    }
+
+    .game-mode-card.active.doubles-card {
+      border-color: var(--purple);
+      background: #f5f3ff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.14);
+    }
+
+    .mode-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .doubles-card .mode-badge {
+      background: #ede9fe;
+      color: var(--purple);
+    }
+
+    .mode-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0 0 2px;
+    }
+
+    .mode-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .game-arena {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    .arena-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      color: var(--ink);
+      transition: transform 0.2s ease;
+    }
+
+    .hud-pill.streak {
+      background: #fef3c7;
+      border-color: #fde68a;
+      color: #b45309;
+    }
+
+    .hud-pill.streak.hot {
+      background: linear-gradient(135deg, #fef08a, #fdba74);
+      border-color: #f97316;
+      color: #9a3412;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.35);
+      animation: pulseGlow 1.1s ease-in-out infinite alternate;
+    }
+
+    .hud-pill.score {
+      background: #dcfce7;
+      border-color: #bbf7d0;
+      color: #15803d;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), #38bdf8);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .progress-fill.doubles {
+      background: linear-gradient(90deg, var(--purple), #ec4899);
+    }
+
+    .step-banner {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      transition: all 0.2s ease;
+    }
+
+    .step-banner.doubles {
+      background: #f5f3ff;
+      color: #5b21b6;
+    }
+
+    .step-banner.ok {
+      background: #dcfce7;
+      color: #166534;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .step-banner.err {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .game-board {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0 4px;
+    }
+
+    .game-eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: "Quicksand", "Nunito", "Comic Sans MS", "Inter", sans-serif;
+    }
+
+    .game-num-btn {
+      appearance: none;
+      width: 58px;
+      height: 62px;
+      border-radius: 14px;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+
+    .game-num-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #f8fafc;
+      transform: translateY(-2px);
+    }
+
+    .game-num-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .game-num-btn.selected {
+      border-color: var(--primary);
+      background: #dbeafe;
+      color: #1d4ed8;
+      box-shadow: 0 3px 0 #93c5fd;
+      animation: bouncePop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-num-btn.paired {
+      border-color: var(--ok);
+      background: #dcfce7;
+      color: #15803d;
+      box-shadow: 0 3px 0 #86efac;
+      cursor: default;
+      animation: bouncePop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-num-btn.wrong-shake {
+      border-color: var(--err);
+      background: #fee2e2;
+      box-shadow: 0 3px 0 #fca5a5;
+      animation: shake 0.32s ease;
+    }
+
+    @keyframes bouncePop {
+      0% { transform: scale(0.9); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1.03); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .game-op {
+      font-size: 26px;
+      font-weight: 800;
+      color: #475569;
+      width: 22px;
+      text-align: center;
+    }
+
+    .game-ans-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-ans-box {
+      width: 74px;
+      height: 62px;
+      border-radius: 12px;
+      border: 3px solid #1e293b;
+      background: #f8fafc;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .game-ans-box.active-input {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
+    }
+
+    .game-ans-box.correct {
+      border-color: var(--ok);
+      background: #dcfce7;
+      color: #15803d;
+      box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.22);
+      animation: celebrateBox 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes celebrateBox {
+      0% { transform: scale(0.9); }
+      45% { transform: scale(1.16) rotate(-3deg); }
+      75% { transform: scale(1.08) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .float-score {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 16px;
+      font-weight: 900;
+      color: #15803d;
+      background: #fef08a;
+      border: 2px solid #facc15;
+      padding: 2px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: floatUpFade 0.9s ease-out forwards;
+      z-index: 20;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+    }
+
+    .game-bond-svg {
+      margin-top: 2px;
+      max-width: 100%;
+    }
+
+    /* On-screen Number Pad */
+    .numpad-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.2s ease;
+    }
+
+    .numpad-wrap.locked {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    @media (max-width: 480px) {
+      .numpad-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .game-num-btn {
+        width: 48px;
+        height: 54px;
+        font-size: 24px;
+      }
+      .game-ans-box {
+        width: 62px;
+        height: 54px;
+        font-size: 24px;
+      }
+    }
+
+    .pad-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 11px 0;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #cbd5e1;
+      transition: all 0.1s ease;
+    }
+
+    .pad-btn:hover {
+      background: var(--surface);
+      border-color: #94a3b8;
+    }
+
+    .pad-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .pad-btn.clear-btn {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+      font-size: 14px;
+      box-shadow: 0 2px 0 #fecaca;
+    }
+
+    .pad-btn.submit-btn {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      box-shadow: 0 2px 0 #1e40af;
+    }
+
+    .pad-btn.submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .round-summary {
+      text-align: center;
+      padding: 24px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .summary-emoji {
+      font-size: 56px;
+      line-height: 1;
+      animation: bouncePop 0.8s ease infinite alternate;
+    }
+
+    .summary-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .summary-stats {
+      font-size: 15px;
+      color: #475569;
+      margin: 0;
+    }
+
+    /* Print / A4 PDF Export Styles */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 12mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .toolbar-wrap,
+      .games-stage,
+      .toast,
+      #fxCanvas {
+        display: none !important;
+      }
+
+      .preview-stage {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+      }
+
+      .worksheet-page {
+        width: 100% !important;
+        height: 274mm !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        break-after: page !important;
+        page-break-after: always !important;
+        display: flex !important;
+      }
+
+      .worksheet-page:last-child {
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+
+      .outer-frame {
+        height: 100% !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .inner-sheet {
+        height: 100% !important;
+        padding: 14px 22px 12px !important;
+      }
+
+      .problems-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        flex: 1 !important;
+        align-content: space-evenly !important;
+      }
+
+      .title-box {
+        font-size: 26pt !important;
+      }
+
+      .blank-line {
+        width: 240px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="toolbar-wrap">
+    <div class="toolbar">
+      <div class="toolbar-top">
+        <div class="brand">
+          <div class="brand-icon">10</div>
+          <div>
+            <h1 class="brand-title">數學練習工作紙生成器</h1>
+            <p class="brand-sub">Make a 10 &amp; Find a Double · A4 列印 / PDF 匯出 &amp; 互動遊戲</p>
+          </div>
+        </div>
+
+        <div class="nav-tabs" role="tablist">
+          <button type="button" class="nav-tab active" id="tabWorksheet" role="tab" aria-selected="true">📄 工作紙 (A4 PDF)</button>
+          <button type="button" class="nav-tab" id="tabGames" role="tab" aria-selected="false">🎮 練習遊戲</button>
+        </div>
+
+        <div class="action-btns" id="worksheetActions">
+          <button type="button" class="btn btn-primary" id="btnRegenerate">🔄 重新出題</button>
+          <button type="button" class="btn btn-accent" id="btnPrint">🖨️ 列印 / 匯出 A4 PDF</button>
+        </div>
+
+        <div class="action-btns hidden" id="gameActions">
+          <button type="button" class="btn" id="btnSoundToggle">🔊 音效：開</button>
+          <button type="button" class="btn btn-purple" id="btnNewRound">🔄 重新開始</button>
+        </div>
+      </div>
+
+      <div class="controls-row" id="worksheetControls">
+        <label class="ctrl-group">
+          <span class="ctrl-label">題型：</span>
+          <select id="selMode">
+            <option value="mixed" selected>混合 (Make a 10 + Find a Double)</option>
+            <option value="make10">只出 Make a 10 (湊十法)</option>
+            <option value="doubles">只出 Find a Double (找雙倍數)</option>
+          </select>
+        </label>
+
+        <label class="ctrl-group">
+          <span class="ctrl-label">頁數：</span>
+          <input type="number" id="inpPages" min="1" max="20" value="10">
+          <span class="ctrl-label">頁 (每頁10題)</span>
+        </label>
+
+        <label class="toggle-label">
+          <input type="checkbox" id="chkExample" checked>
+          <span>每頁第一題示範</span>
+        </label>
+
+        <label class="toggle-label">
+          <input type="checkbox" id="chkAnswers">
+          <span>顯示答案</span>
+        </label>
+
+        <span class="status-pill" id="statusPill">共 10 頁 · 100 題 · A4</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 1: A4 Worksheet Generator -->
+  <main class="preview-stage" id="previewStage"></main>
+
+  <!-- Page 2: 2 Interactive Practice Games -->
+  <section class="games-stage hidden" id="gamesStage">
+    <div class="game-switcher">
+      <button type="button" class="game-mode-card active" id="cardMake10">
+        <div class="mode-badge">10</div>
+        <div>
+          <h2 class="mode-title">Make a 10（湊十法）</h2>
+          <p class="mode-desc">先點選兩個加起來等於 10 的數字，再計算總和</p>
+        </div>
+      </button>
+
+      <button type="button" class="game-mode-card doubles-card" id="cardDoubles">
+        <div class="mode-badge">2×</div>
+        <div>
+          <h2 class="mode-title">Find a Double（找雙倍數）</h2>
+          <p class="mode-desc">先點選兩個相同的數字，再算出總和</p>
+        </div>
+      </button>
+    </div>
+
+    <div class="game-arena" id="gameArena"></div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      // Navigation & Shared Elements
+      const tabWorksheet = document.getElementById("tabWorksheet");
+      const tabGames = document.getElementById("tabGames");
+      const worksheetActions = document.getElementById("worksheetActions");
+      const worksheetControls = document.getElementById("worksheetControls");
+      const gameActions = document.getElementById("gameActions");
+      const previewStage = document.getElementById("previewStage");
+      const gamesStage = document.getElementById("gamesStage");
+      const toastEl = document.getElementById("toast");
+
+      // Worksheet Elements
+      const selMode = document.getElementById("selMode");
+      const inpPages = document.getElementById("inpPages");
+      const chkExample = document.getElementById("chkExample");
+      const chkAnswers = document.getElementById("chkAnswers");
+      const btnRegenerate = document.getElementById("btnRegenerate");
+      const btnPrint = document.getElementById("btnPrint");
+      const statusPill = document.getElementById("statusPill");
+
+      // Game Elements
+      const cardMake10 = document.getElementById("cardMake10");
+      const cardDoubles = document.getElementById("cardDoubles");
+      const gameArena = document.getElementById("gameArena");
+      const btnSoundToggle = document.getElementById("btnSoundToggle");
+      const btnNewRound = document.getElementById("btnNewRound");
+
+      // Confetti / Particle Canvas
+      const fxCanvas = document.getElementById("fxCanvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      let particles = [];
+      let fxRafId = null;
+
+      function resizeFxCanvas() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeFxCanvas);
+      resizeFxCanvas();
+
+      function launchParticles(count, originX, originY, spread) {
+        const colors = ["#2563eb", "#16a34a", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"];
+        const cx = originX !== undefined ? originX : fxCanvas.width / 2;
+        const cy = originY !== undefined ? originY : fxCanvas.height * 0.42;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (spread || 7) * (0.4 + Math.random() * 0.8);
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: 5 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            isStar: Math.random() < 0.35
+          });
+        }
+        if (!fxRafId) {
+          fxRafId = requestAnimationFrame(stepParticles);
+        }
+      }
+
+      function stepParticles() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        particles = particles.filter((p) => p.alpha > 0.02);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22; // gravity
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.alpha -= 0.015;
+
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.alpha);
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.color;
+          if (p.isStar) {
+            fxCtx.beginPath();
+            for (let s = 0; s < 5; s++) {
+              const a1 = (s * 2 * Math.PI) / 5 - Math.PI / 2;
+              const a2 = a1 + Math.PI / 5;
+              fxCtx.lineTo(Math.cos(a1) * p.size, Math.sin(a1) * p.size);
+              fxCtx.lineTo(Math.cos(a2) * (p.size * 0.45), Math.sin(a2) * (p.size * 0.45));
+            }
+            fxCtx.closePath();
+            fxCtx.fill();
+          } else {
+            fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          }
+          fxCtx.restore();
+        }
+        if (particles.length > 0) {
+          fxRafId = requestAnimationFrame(stepParticles);
+        } else {
+          fxRafId = null;
+          fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        }
+      }
+
+      let activeView = "worksheet";
+      let currentPages = [];
+      let toastTimer = null;
+
+      // Rich Web Audio API Sound Effects
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function playTone(freq, duration, type, delay, volume) {
+        if (!soundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const startAt = audioCtx.currentTime + (delay || 0);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, startAt);
+          gain.gain.setValueAtTime(volume || 0.12, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + duration);
+        } catch (e) {
+          // Ignore audio errors
+        }
+      }
+
+      function playTapSound() {
+        playTone(440, 0.06, "sine", 0, 0.08);
+      }
+
+      function playKeySound() {
+        playTone(620, 0.05, "triangle", 0, 0.07);
+      }
+
+      function playPairSound() {
+        playTone(587.33, 0.1, "triangle", 0, 0.12);
+        playTone(880, 0.16, "triangle", 0.07, 0.14);
+      }
+
+      function playSuccessSound(streakCount) {
+        playTone(523.25, 0.11, "sine", 0, 0.13);
+        playTone(659.25, 0.11, "sine", 0.07, 0.13);
+        playTone(783.99, 0.18, "sine", 0.14, 0.15);
+        if (streakCount >= 3) {
+          playTone(1046.5, 0.24, "triangle", 0.22, 0.16);
+        }
+      }
+
+      function playVictoryFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.1, 0.2, 0.3, 0.44, 0.56];
+        const durs = [0.1, 0.1, 0.1, 0.14, 0.1, 0.35];
+        for (let i = 0; i < notes.length; i++) {
+          playTone(notes[i], durs[i], "triangle", times[i], 0.15);
+        }
+      }
+
+      function playErrorSound() {
+        playTone(230, 0.12, "triangle", 0, 0.11);
+        playTone(185, 0.18, "triangle", 0.09, 0.11);
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 3200);
+      }
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      // View Switching
+      function switchView(view) {
+        activeView = view;
+        const isWs = view === "worksheet";
+        tabWorksheet.classList.toggle("active", isWs);
+        tabWorksheet.setAttribute("aria-selected", String(isWs));
+        tabGames.classList.toggle("active", !isWs);
+        tabGames.setAttribute("aria-selected", String(!isWs));
+
+        worksheetActions.classList.toggle("hidden", !isWs);
+        worksheetControls.classList.toggle("hidden", !isWs);
+        previewStage.classList.toggle("hidden", !isWs);
+
+        gameActions.classList.toggle("hidden", isWs);
+        gamesStage.classList.toggle("hidden", isWs);
+        playTapSound();
+      }
+
+      tabWorksheet.addEventListener("click", () => switchView("worksheet"));
+      tabGames.addEventListener("click", () => switchView("games"));
+
+      // ---------------- Worksheet Generator ----------------
+      function generateMake10Problem(seen) {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const a = randInt(1, 9);
+          const b = 10 - a;
+          const c = randInt(1, 9);
+          const side = Math.random() < 0.5 ? "left" : "right";
+          let tuple;
+          if (side === "left") {
+            if (b + c === 10) continue;
+            tuple = [a, b, c, "left", 10, a + b + c];
+          } else {
+            if (c + a === 10) continue;
+            tuple = [c, a, b, "right", 10, c + a + b];
+          }
+          const key = `m10:${tuple[0]}-${tuple[1]}-${tuple[2]}-${tuple[3]}`;
+          if (!seen.has(key) || attempt > 150) {
+            seen.add(key);
+            return tuple;
+          }
+        }
+        return [8, 2, 5, "left", 10, 15];
+      }
+
+      function generateDoubleProblem(seen) {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const d = randInt(1, 9);
+          const other = randInt(1, 9);
+          if (other === d) continue;
+          const side = Math.random() < 0.5 ? "left" : "right";
+          const tuple = side === "left"
+            ? [d, d, other, "left", d * 2, d * 2 + other]
+            : [other, d, d, "right", d * 2, other + d * 2];
+          const key = `dbl:${tuple[0]}-${tuple[1]}-${tuple[2]}-${tuple[3]}`;
+          if (!seen.has(key) || attempt > 150) {
+            seen.add(key);
+            return tuple;
+          }
+        }
+        return [3, 3, 8, "left", 6, 14];
+      }
+
+      function buildDataset() {
+        let numPages = parseInt(inpPages.value, 10);
+        if (isNaN(numPages) || numPages < 1) numPages = 1;
+        if (numPages > 20) numPages = 20;
+        inpPages.value = numPages;
+
+        const mode = selMode.value;
+        const seen = new Set();
+        const pages = [];
+
+        const make10Count = mode === "make10"
+          ? numPages
+          : (mode === "doubles" ? 0 : Math.ceil(numPages / 2));
+
+        for (let p = 0; p < numPages; p++) {
+          const isMake10 = p < make10Count;
+          const problems = [];
+          for (let i = 0; i < 10; i++) {
+            problems.push(
+              isMake10 ? generateMake10Problem(seen) : generateDoubleProblem(seen)
+            );
+          }
+          pages.push({
+            pageNum: p + 1,
+            type: isMake10 ? "make10" : "doubles",
+            title: isMake10 ? "make a 10" : "find a double",
+            subtitle: isMake10
+              ? "Make a 10 to help you solve the problem."
+              : "Use doubles to help you solve the problem.",
+            problems
+          });
+        }
+
+        currentPages = pages;
+        renderPages();
+      }
+
+      function renderPages() {
+        const showExample = chkExample.checked;
+        const showAnswers = chkAnswers.checked;
+
+        const htmlParts = currentPages.map((page) => {
+          const cards = page.problems.map((prob, idx) => {
+            const [a, b, c, side, circleVal, totalVal] = prob;
+            const x1 = side === "left" ? 16 : 70;
+            const x2 = side === "left" ? 70 : 124;
+            const cx = side === "left" ? 43 : 97;
+
+            const showCircle = showAnswers || (showExample && idx === 0);
+            const circleColor = showAnswers && !(showExample && idx === 0) ? "#dc2626" : "#1e293b";
+            const circleText = showCircle
+              ? `<text x="${cx}" y="40" text-anchor="middle" font-family="inherit" font-size="16" font-weight="700" fill="${circleColor}">${circleVal}</text>`
+              : "";
+
+            const ansText = showAnswers ? String(totalVal) : "";
+
+            return `
+              <div class="problem-card">
+                <div class="eq-row">
+                  <span class="num-tok">${a}</span><span class="op-tok">+</span><span class="num-tok">${b}</span><span class="op-tok">+</span><span class="num-tok">${c}</span><span class="op-tok">=</span><span class="ans-box">${ansText}</span>
+                </div>
+                <div class="bond-row">
+                  <svg width="142" height="54" viewBox="0 0 142 54" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="${x1}" y1="2" x2="${cx - 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                    <line x1="${x2}" y1="2" x2="${cx + 8}" y2="18" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="${cx}" cy="34" r="17" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+                    ${circleText}
+                  </svg>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <section class="worksheet-page">
+              <div class="outer-frame">
+                <div class="inner-sheet">
+                  <header class="ws-header">
+                    <div class="top-row">
+                      <div class="name-line">Name <span class="blank-line"></span></div>
+                      <div class="star-badge">
+                        <svg viewBox="0 0 64 64" width="50" height="50" xmlns="http://www.w3.org/2000/svg">
+                          <polygon points="32,3 40,22 61,23 45,36 50,57 32,46 14,57 19,36 3,23 24,22"
+                                   fill="#ffffff" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+                          <text x="32" y="39" text-anchor="middle" font-family="inherit" font-size="16" font-weight="800" fill="#1e293b">${page.pageNum}</text>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="title-wrap">
+                      <div class="title-box">${page.title}</div>
+                    </div>
+                    <p class="instruction">${page.subtitle}</p>
+                  </header>
+
+                  <div class="problems-grid">
+                    ${cards}
+                  </div>
+
+                  <footer class="ws-footer">
+                    <div class="feedback-left">
+                      <span class="fb-main">This was:</span>
+                      <span class="fb-sub">(Circle one)</span>
+                    </div>
+                    <div class="feedback-choices">
+                      <span>Easy</span>
+                      <span>Just Right</span>
+                      <span>Hard</span>
+                    </div>
+                  </footer>
+                </div>
+              </div>
+            </section>
+          `;
+        });
+
+        previewStage.innerHTML = htmlParts.join("");
+        const totalQ = currentPages.length * 10;
+        statusPill.textContent = `共 ${currentPages.length} 頁 · ${totalQ} 題 · A4`;
+      }
+
+      btnRegenerate.addEventListener("click", () => {
+        playTapSound();
+        buildDataset();
+        showToast("已重新生成全新題目！");
+      });
+
+      selMode.addEventListener("change", buildDataset);
+      inpPages.addEventListener("change", buildDataset);
+      chkExample.addEventListener("change", renderPages);
+      chkAnswers.addEventListener("change", renderPages);
+
+      btnPrint.addEventListener("click", () => {
+        playTapSound();
+        if (activeView !== "worksheet") switchView("worksheet");
+        showToast("請在列印視窗選擇「另存為 PDF」及 A4 紙張大小");
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+
+      // ---------------- Interactive Practice Games ----------------
+      const ROUND_SIZE = 10;
+      const PRAISE_WORDS = ["太犀利啦！🌟", "好快手！⚡", "數學小神童！🎯", "完全正確！✨", "好勁呀！🚀"];
+      const gameState = {
+        mode: "make10",
+        qIndex: 0,
+        score: 0,
+        streak: 0,
+        bestStreak: 0,
+        questions: [],
+        step: "pick_pair", // "pick_pair" | "enter_sum" | "solved" | "finished"
+        selectedIndices: [],
+        wrongIndices: [],
+        bannerState: "normal",
+        bannerText: "",
+        inputVal: "",
+        showFloatText: ""
+      };
+
+      function startGameRound(mode) {
+        gameState.mode = mode;
+        gameState.qIndex = 0;
+        gameState.score = 0;
+        gameState.streak = 0;
+        gameState.bestStreak = 0;
+        gameState.questions = [];
+        const seen = new Set();
+        for (let i = 0; i < ROUND_SIZE; i++) {
+          gameState.questions.push(
+            mode === "make10" ? generateMake10Problem(seen) : generateDoubleProblem(seen)
+          );
+        }
+        cardMake10.classList.toggle("active", mode === "make10");
+        cardDoubles.classList.toggle("active", mode === "doubles");
+        setupCurrentQuestion();
+      }
+
+      function setupCurrentQuestion() {
+        gameState.step = "pick_pair";
+        gameState.selectedIndices = [];
+        gameState.wrongIndices = [];
+        gameState.inputVal = "";
+        gameState.showFloatText = "";
+        gameState.bannerState = "normal";
+        gameState.bannerText = gameState.mode === "make10"
+          ? "第 1 步：點選兩個加起來等於 10 的數字！"
+          : "第 1 步：點選兩個相同的數字 (Double)！";
+        renderGameArena();
+      }
+
+      function handleNumberPick(idx) {
+        if (gameState.step !== "pick_pair") return;
+        const pos = gameState.selectedIndices.indexOf(idx);
+        if (pos !== -1) {
+          playTapSound();
+          gameState.selectedIndices.splice(pos, 1);
+          renderGameArena();
+          return;
+        }
+
+        gameState.selectedIndices.push(idx);
+        if (gameState.selectedIndices.length < 2) {
+          playTapSound();
+          renderGameArena();
+          return;
+        }
+
+        const [i1, i2] = gameState.selectedIndices.slice().sort((a, b) => a - b);
+        const q = gameState.questions[gameState.qIndex];
+        const nums = [q[0], q[1], q[2]];
+        const isMatch = gameState.mode === "make10"
+          ? (nums[i1] + nums[i2] === 10)
+          : (nums[i1] === nums[i2]);
+
+        if (isMatch) {
+          playPairSound();
+          gameState.selectedIndices = [i1, i2];
+          gameState.step = "enter_sum";
+          gameState.bannerState = "ok";
+          gameState.bannerText = gameState.mode === "make10"
+            ? `答啱！${nums[i1]} + ${nums[i2]} = 10。第 2 步：輸入總和！`
+            : `搵到 Double！${nums[i1]} + ${nums[i2]} = ${q[4]}。第 2 步：輸入總和！`;
+          renderGameArena();
+        } else {
+          playErrorSound();
+          gameState.wrongIndices = [i1, i2];
+          gameState.selectedIndices = [];
+          gameState.bannerState = "err";
+          gameState.bannerText = gameState.mode === "make10"
+            ? "呢兩個加埋唔係 10 喎，再試吓！"
+            : "呢兩個數字唔相同喎，再試吓！";
+          renderGameArena();
+          setTimeout(() => {
+            gameState.wrongIndices = [];
+            renderGameArena();
+          }, 350);
+        }
+      }
+
+      function handlePadDigit(digit) {
+        if (gameState.step !== "enter_sum") return;
+        if (gameState.inputVal.length >= 2) return;
+        playKeySound();
+        gameState.inputVal += digit;
+        renderGameArena();
+      }
+
+      function handlePadClear() {
+        if (gameState.step !== "enter_sum") return;
+        playTapSound();
+        gameState.inputVal = "";
+        renderGameArena();
+      }
+
+      function handlePadSubmit() {
+        if (gameState.step !== "enter_sum") return;
+        if (!gameState.inputVal) {
+          playErrorSound();
+          gameState.bannerState = "err";
+          gameState.bannerText = "請先輸入答案數字！";
+          renderGameArena();
+          return;
+        }
+        const q = gameState.questions[gameState.qIndex];
+        const expected = q[5];
+        const entered = parseInt(gameState.inputVal, 10);
+
+        if (entered === expected) {
+          gameState.score += 10;
+          gameState.streak += 1;
+          if (gameState.streak > gameState.bestStreak) {
+            gameState.bestStreak = gameState.streak;
+          }
+          playSuccessSound(gameState.streak);
+
+          const praise = PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)];
+          gameState.step = "solved";
+          gameState.bannerState = "ok";
+          gameState.showFloatText = gameState.streak >= 3
+            ? `+10 ⭐ 連對 ×${gameState.streak}!`
+            : "+10 ⭐";
+          gameState.bannerText = `${praise} 答案就係 ${expected}！`;
+          renderGameArena();
+
+          const ansBox = gameArena.querySelector(".game-ans-box");
+          if (ansBox) {
+            const rect = ansBox.getBoundingClientRect();
+            launchParticles(gameState.streak >= 3 ? 45 : 25, rect.left + rect.width / 2, rect.top + rect.height / 2, 7);
+          }
+
+          setTimeout(() => {
+            if (gameState.qIndex + 1 < ROUND_SIZE) {
+              gameState.qIndex += 1;
+              setupCurrentQuestion();
+            } else {
+              gameState.step = "finished";
+              playVictoryFanfare();
+              renderGameArena();
+              launchParticles(90, window.innerWidth / 2, window.innerHeight * 0.35, 11);
+              setTimeout(() => {
+                launchParticles(70, window.innerWidth * 0.3, window.innerHeight * 0.4, 9);
+                launchParticles(70, window.innerWidth * 0.7, window.innerHeight * 0.4, 9);
+              }, 260);
+            }
+          }, 950);
+        } else {
+          playErrorSound();
+          gameState.streak = 0;
+          gameState.inputVal = "";
+          gameState.bannerState = "err";
+          gameState.bannerText = `唔係 ${entered} 喎，再計一次試吓！`;
+          renderGameArena();
+        }
+      }
+
+      function renderGameArena() {
+        const isDoubles = gameState.mode === "doubles";
+        const progressPct = gameState.step === "finished"
+          ? 100
+          : Math.round((gameState.qIndex / ROUND_SIZE) * 100);
+        const hotCls = gameState.streak >= 3 ? "hot" : "";
+
+        const hudHtml = `
+          <div class="arena-hud">
+            <div class="hud-stats">
+              <span class="hud-pill">第 ${Math.min(gameState.qIndex + 1, ROUND_SIZE)} / ${ROUND_SIZE} 題</span>
+              <span class="hud-pill score">⭐ 得分：${gameState.score}</span>
+              <span class="hud-pill streak ${hotCls}">🔥 連對：${gameState.streak}</span>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${isDoubles ? "doubles" : ""}" style="width: ${progressPct}%"></div>
+          </div>
+        `;
+
+        if (gameState.step === "finished") {
+          gameArena.innerHTML = `
+            ${hudHtml}
+            <div class="round-summary">
+              <div class="summary-emoji">🏆</div>
+              <h3 class="summary-title">完成 10 題挑戰！</h3>
+              <p class="summary-stats">
+                總得分：<strong>${gameState.score} / ${ROUND_SIZE * 10}</strong> · 最高連對：<strong>${gameState.bestStreak} 題</strong>
+              </p>
+              <button type="button" class="btn ${isDoubles ? "btn-purple" : "btn-primary"}" id="btnPlayAgain">🎮 再玩一局</button>
+            </div>
+          `;
+          document.getElementById("btnPlayAgain").addEventListener("click", () => {
+            playTapSound();
+            startGameRound(gameState.mode);
+          });
+          return;
+        }
+
+        const q = gameState.questions[gameState.qIndex];
+        const nums = [q[0], q[1], q[2]];
+        const circleVal = q[4];
+        const pairFound = gameState.step === "enter_sum" || gameState.step === "solved";
+
+        const centers = [29, 121, 213];
+        let bondSvgHtml = "";
+        if (pairFound && gameState.selectedIndices.length === 2) {
+          const [i1, i2] = gameState.selectedIndices;
+          const x1 = centers[i1];
+          const x2 = centers[i2];
+          const cx = Math.round((x1 + x2) / 2);
+          bondSvgHtml = `
+            <svg class="game-bond-svg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg">
+              <line x1="${x1}" y1="2" x2="${cx - 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+              <line x1="${x2}" y1="2" x2="${cx + 10}" y2="22" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="${cx}" cy="40" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+              <text x="${cx}" y="47" text-anchor="middle" font-family="inherit" font-size="18" font-weight="800" fill="#15803d">${circleVal}</text>
+            </svg>
+          `;
+        } else {
+          bondSvgHtml = `<svg class="game-bond-svg" width="242" height="62" viewBox="0 0 242 62" xmlns="http://www.w3.org/2000/svg"></svg>`;
+        }
+
+        const bannerCls = gameState.bannerState === "ok"
+          ? "ok"
+          : (gameState.bannerState === "err" ? "err" : (isDoubles ? "doubles" : ""));
+
+        const numButtonsHtml = nums.map((val, idx) => {
+          let cls = "game-num-btn";
+          if (pairFound && gameState.selectedIndices.includes(idx)) cls += " paired";
+          else if (gameState.selectedIndices.includes(idx)) cls += " selected";
+          if (gameState.wrongIndices.includes(idx)) cls += " wrong-shake";
+          return `<button type="button" class="${cls}" data-pick-idx="${idx}" ${pairFound ? "disabled" : ""}>${val}</button>`;
+        }).join('<span class="game-op">+</span>');
+
+        const ansCls = gameState.step === "solved"
+          ? "game-ans-box correct"
+          : (gameState.step === "enter_sum" ? "game-ans-box active-input" : "game-ans-box");
+
+        const floatHtml = gameState.showFloatText
+          ? `<span class="float-score">${gameState.showFloatText}</span>`
+          : "";
+
+        const padDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+        const padButtonsHtml = padDigits.map((d) =>
+          `<button type="button" class="pad-btn" data-pad-digit="${d}">${d}</button>`
+        ).join("");
+
+        gameArena.innerHTML = `
+          ${hudHtml}
+          <div class="step-banner ${bannerCls}">${gameState.bannerText}</div>
+          <div class="game-board">
+            <div class="game-eq-row">
+              ${numButtonsHtml}
+              <span class="game-op">=</span>
+              <div class="game-ans-wrap">
+                ${floatHtml}
+                <div class="${ansCls}">${gameState.inputVal || (gameState.step === "enter_sum" ? "?" : "")}</div>
+              </div>
+            </div>
+            ${bondSvgHtml}
+          </div>
+          <div class="numpad-wrap ${gameState.step === "enter_sum" ? "" : "locked"}">
+            <div class="numpad-grid">
+              ${padButtonsHtml}
+              <button type="button" class="pad-btn clear-btn" id="btnPadClear">清除</button>
+              <button type="button" class="pad-btn submit-btn" id="btnPadSubmit">確定</button>
+            </div>
+          </div>
+        `;
+
+        gameArena.querySelectorAll("[data-pick-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            handleNumberPick(parseInt(btn.getAttribute("data-pick-idx"), 10));
+          });
+        });
+
+        gameArena.querySelectorAll("[data-pad-digit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            handlePadDigit(btn.getAttribute("data-pad-digit"));
+          });
+        });
+
+        const clearBtn = document.getElementById("btnPadClear");
+        const submitBtn = document.getElementById("btnPadSubmit");
+        if (clearBtn) clearBtn.addEventListener("click", handlePadClear);
+        if (submitBtn) submitBtn.addEventListener("click", handlePadSubmit);
+      }
+
+      cardMake10.addEventListener("click", () => {
+        playTapSound();
+        startGameRound("make10");
+      });
+      cardDoubles.addEventListener("click", () => {
+        playTapSound();
+        startGameRound("doubles");
+      });
+      btnNewRound.addEventListener("click", () => {
+        playTapSound();
+        startGameRound(gameState.mode);
+        showToast("已開始新一局遊戲！");
+      });
+
+      btnSoundToggle.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        btnSoundToggle.textContent = soundEnabled ? "🔊 音效：開" : "🔇 音效：關";
+        if (soundEnabled) playTapSound();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (activeView !== "games" || gameState.step !== "enter_sum") return;
+        if (e.key >= "0" && e.key <= "9") {
+          handlePadDigit(e.key);
+        } else if (e.key === "Backspace") {
+          playKeySound();
+          gameState.inputVal = gameState.inputVal.slice(0, -1);
+          renderGameArena();
+        } else if (e.key === "Escape") {
+          handlePadClear();
+        } else if (e.key === "Enter") {
+          handlePadSubmit();
+        }
+      });
+
+      // Initialize both views
+      buildDataset();
+      startGameRound("make10");
+    })();
+  </script>
+</body>
+</html>
